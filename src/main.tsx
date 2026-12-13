@@ -8,6 +8,7 @@ import App from "./App.tsx";
 import { FuelLogFilterProvider } from "./context/FuelLogFilterContext.tsx";
 import { FuelLogProvider } from "./context/FuelLogContext.tsx";
 import { CarProvider } from "./context/CarContext.tsx";
+import { MaintenanceLogProvider } from "./context/MaintenanceLogContext.tsx";
 import { ToastProvider } from "./hooks/useToast.tsx";
 import "./index.css";
 
@@ -16,13 +17,15 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <TDSMobileAITProvider brandPrimaryColor={config.brand.primaryColor}>
         <FuelLogProvider>
-          <CarProvider>
-            <FuelLogFilterProvider>
-              <ToastProvider>
-                <App />
-              </ToastProvider>
-            </FuelLogFilterProvider>
-          </CarProvider>
+          <MaintenanceLogProvider>
+            <CarProvider>
+              <FuelLogFilterProvider>
+                <ToastProvider>
+                  <App />
+                </ToastProvider>
+              </FuelLogFilterProvider>
+            </CarProvider>
+          </MaintenanceLogProvider>
         </FuelLogProvider>
       </TDSMobileAITProvider>
     </BrowserRouter>
