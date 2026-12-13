@@ -5,8 +5,10 @@ import "./App.css";
 import { FuelLogForm } from "./pages/FuelLogForm";
 import { FuelLogInsight } from "./pages/FuelLogInsight";
 import { FuelLogList } from "./pages/FuelLogList";
+import { MaintenanceLogForm } from "./pages/MaintenanceLogForm";
 import { ReceiptLoadingPage } from "./pages/ReceiptLoadingPage";
 import { useFuelLogs } from "./context/FuelLogContext";
+import { useMaintenanceLogs } from "./context/MaintenanceLogContext";
 import SettingsBottomSheet from "./components/SettingsBottomSheet";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { StatisticsPage } from "./pages/StatisticsPage";
@@ -29,10 +31,34 @@ function EditFuelLogRoute() {
   return <FuelLogForm initialData={log} />;
 }
 
+/** 예전 주유 기록 주소(/edit/:id, /insight/:id)를 /fuel/:id 아래 주소로 옮겨요. */
+function LegacyFuelLogRedirect({ to }: { to: (id: string) => string }) {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={id ? to(id) : "/"} replace />;
+}
+
 function AddFuelLogRoute() {
   const { loaded } = useCars();
   if (!loaded) return null;
   return <FuelLogForm />;
+}
+
+function AddMaintenanceLogRoute() {
+  const { loaded } = useCars();
+  const { loaded: maintenanceLoaded } = useMaintenanceLogs();
+  if (!loaded || !maintenanceLoaded) return null;
+  return <MaintenanceLogForm />;
+}
+
+function EditMaintenanceLogRoute() {
+  const { id } = useParams<{ id: string }>();
+  const { logs, loaded } = useMaintenanceLogs();
+  const { loaded: carsLoaded } = useCars();
+
+  if (!loaded || !carsLoaded) return null;
+  const log = logs.find((item) => item.id === id);
+  if (log == null) return <Navigate to="/" replace />;
+  return <MaintenanceLogForm initialData={log} />;
 }
 
 function EditCarRoute() {
@@ -85,15 +111,27 @@ function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<FuelLogList />} />
-        <Route path="/add" element={<AddFuelLogRoute />} />
-        <Route path="/edit/:id" element={<EditFuelLogRoute />} />
-        <Route path="/insight/:id" element={<FuelLogInsight />} />
+        <Route path="/fuel/new" element={<AddFuelLogRoute />} />
+        <Route path="/fuel/:id" element={<EditFuelLogRoute />} />
+        <Route path="/fuel/:id/insight" element={<FuelLogInsight />} />
+        <Route path="/maintenance/new" element={<AddMaintenanceLogRoute />} />
+        <Route path="/maintenance/:id" element={<EditMaintenanceLogRoute />} />
         <Route path="/statistics" element={<StatisticsPage />} />
         <Route path="/export" element={<DataExportPage />} />
         <Route path="/cars" element={<CarListPage />} />
         <Route path="/cars/new" element={<CarFormPage />} />
         <Route path="/cars/:id" element={<EditCarRoute />} />
         <Route path="/receipt-loading" element={<ReceiptLoadingPage />} />
+        {/* 예전 주소로 들어와도 바뀐 주소의 화면을 보여줘요. */}
+        <Route path="/add" element={<Navigate to="/fuel/new" replace />} />
+        <Route
+          path="/edit/:id"
+          element={<LegacyFuelLogRedirect to={(id) => `/fuel/${id}`} />}
+        />
+        <Route
+          path="/insight/:id"
+          element={<LegacyFuelLogRedirect to={(id) => `/fuel/${id}/insight`} />}
+        />
       </Routes>
       <SettingsBottomSheet open={showSettings} setOpen={setShowSettings} />
     </>

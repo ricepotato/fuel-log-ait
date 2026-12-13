@@ -100,7 +100,7 @@ export default function SettingsBottomSheet({
                   />
                 }
                 onClick={() => {
-                  navigate("/add", {
+                  navigate("/fuel/new", {
                     replace: true,
                     state: {
                       receipt: {
@@ -122,7 +122,7 @@ export default function SettingsBottomSheet({
                   />
                 }
                 onClick={() => {
-                  navigate("/add", {
+                  navigate("/fuel/new", {
                     replace: true,
                     state: {
                       receipt: {

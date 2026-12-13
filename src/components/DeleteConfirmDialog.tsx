@@ -4,19 +4,24 @@ export default function DeleteConfirmDialog({
   open,
   setOpen,
   onConfirm,
+  recordName = "주유 기록",
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   onConfirm: () => void;
+  /** 삭제할 기록 이름이에요. 예: "정비 기록" */
+  recordName?: string;
 }) {
   return (
     <>
       <ConfirmDialog
         open={open}
-        title={<ConfirmDialog.Title>{"주유 기록 삭제"}</ConfirmDialog.Title>}
+        title={
+          <ConfirmDialog.Title>{`${recordName} 삭제`}</ConfirmDialog.Title>
+        }
         description={
           <ConfirmDialog.Description>
-            {"정말 이 주유 기록을 삭제할까요?"}
+            {`정말 이 ${recordName}을 삭제할까요?`}
           </ConfirmDialog.Description>
         }
         cancelButton={
