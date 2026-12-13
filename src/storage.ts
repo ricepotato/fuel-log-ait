@@ -103,6 +103,18 @@ export async function addMaintenanceLog(item: MaintenanceLog): Promise<void> {
   await writeMaintenanceLogs(logs);
 }
 
+/** 이 기기의 정비 기록을 모두 지워요(sandbox 전용 테스트 기능). */
+export async function clearMaintenanceLogs(): Promise<void> {
+  await Storage.removeItem(MAINTENANCE_LOGS_KEY);
+}
+
+export async function addMaintenanceLogs(
+  items: MaintenanceLog[],
+): Promise<void> {
+  const logs = await getMaintenanceLogs();
+  await writeMaintenanceLogs([...logs, ...items]);
+}
+
 export async function updateMaintenanceLog(
   item: MaintenanceLog,
 ): Promise<void> {

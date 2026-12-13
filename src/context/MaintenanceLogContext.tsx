@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 import type { MaintenanceLog } from "../types/maintenanceLog";
 import {
   addMaintenanceLog,
+  addMaintenanceLogs,
+  clearMaintenanceLogs,
   getMaintenanceLogs,
   linkUnassignedMaintenanceLogs,
   removeMaintenanceLog,
@@ -21,8 +23,12 @@ interface MaintenanceLogState {
   /** Storage 에서 최초 로드가 끝났는지 여부. */
   loaded: boolean;
   addLog: (log: MaintenanceLog) => Promise<void>;
+  /** 여러 기록을 한 번에 추가해요(sandbox 샘플 데이터 입력용). */
+  addLogs: (logs: MaintenanceLog[]) => Promise<void>;
   updateLog: (log: MaintenanceLog) => Promise<void>;
   removeLog: (id: string) => Promise<void>;
+  /** 정비 기록을 모두 지워요(sandbox 전용 테스트 기능). */
+  clearLogs: () => Promise<void>;
   /** 차가 지정되지 않은 기록을 모두 carId 차에 연결해요(첫 차 등록 시). */
   linkUnassignedLogs: (carId: string) => Promise<void>;
   /** carId 차의 기록을 모두 지워요(차 삭제 시). 기본 차면 차가 지정되지 않은 기록도 지워요. */
@@ -52,6 +58,14 @@ export function MaintenanceLogProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
+  const addLogs = useCallback(
+    async (newLogs: MaintenanceLog[]) => {
+      await addMaintenanceLogs(newLogs);
+      await reload();
+    },
+    [reload],
+  );
+
   const updateLog = useCallback(
     async (log: MaintenanceLog) => {
       await updateMaintenanceLog(log);
@@ -67,6 +81,11 @@ export function MaintenanceLogProvider({ children }: { children: ReactNode }) {
     },
     [reload],
   );
+
+  const clearLogs = useCallback(async () => {
+    await clearMaintenanceLogs();
+    await reload();
+  }, [reload]);
 
   const linkUnassignedLogs = useCallback(
     async (carId: string) => {
@@ -90,8 +109,10 @@ export function MaintenanceLogProvider({ children }: { children: ReactNode }) {
         logs,
         loaded,
         addLog,
+        addLogs,
         updateLog,
         removeLog,
+        clearLogs,
         linkUnassignedLogs,
         removeCarLogs,
       }}
