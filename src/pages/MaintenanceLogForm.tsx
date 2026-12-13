@@ -2,8 +2,12 @@ import { Button, TextArea, TextField, Top } from "@toss/tds-mobile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DatepickerButton } from "../components/DatepickerButton";
+import { CarRegisterHint } from "../components/CarRegisterHint";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
-import { RecordTypeToggle } from "../components/RecordTypeToggle";
+import {
+  RecordFormTitle,
+  RecordTypeToggle,
+} from "../components/RecordTypeToggle";
 import {
   useCars,
   useSelectedCarLogs,
@@ -45,7 +49,7 @@ export function MaintenanceLogForm({ initialData }: Props) {
   } = useMaintenanceLogs();
   const fuelLogs = useSelectedCarLogs();
   const carMaintenanceLogs = useSelectedCarMaintenanceLogs();
-  const { selectedCar } = useCars();
+  const { cars, selectedCar } = useCars();
   const isElectric = selectedCar?.fuelType === "electric";
   const today = new Date().toISOString().split("T")[0];
 
@@ -168,20 +172,25 @@ export function MaintenanceLogForm({ initialData }: Props) {
         upperGap={0}
         lowerGap={0}
         title={
-          <Top.TitleParagraph size={28}>
-            {initialData ? "정비 기록 수정" : "정비 기록 추가"}
-          </Top.TitleParagraph>
+          <RecordFormTitle
+            title={initialData ? "정비 기록 수정" : "정비 기록 추가"}
+            toggle={
+              // 새 기록을 추가할 때만 주유/정비 화면을 바꿀 수 있어요.
+              initialData ? undefined : (
+                <RecordTypeToggle
+                  value="maintenance"
+                  fuelLabel={isElectric ? "충전" : "주유"}
+                />
+              )
+            }
+          />
         }
-        right={
-          // 새 기록을 추가할 때만 주유 기록 화면으로 바꿀 수 있어요.
-          initialData ? undefined : (
-            <RecordTypeToggle
-              value="maintenance"
-              fuelLabel={isElectric ? "충전" : "주유"}
-            />
-          )
+        subtitleBottom={
+          // 주유 기록 화면과 헤더 높이를 맞춰, 화면을 바꿀 때 입력칸이 움직이지 않게 해요.
+          !initialData && cars.length === 0 ? (
+            <CarRegisterHint message="🔧 여러 대를 관리하시나요?" />
+          ) : undefined
         }
-        rightVerticalAlign="center"
       />
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div>

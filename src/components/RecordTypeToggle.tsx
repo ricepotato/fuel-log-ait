@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { Top } from "@toss/tds-mobile";
 import { useNavigate } from "react-router-dom";
 
 export type RecordType = "fuel" | "maintenance";
@@ -30,7 +32,6 @@ export function RecordTypeToggle({
       aria-label="기록 종류"
       style={{
         display: "flex",
-        marginRight: 24,
         padding: 3,
         borderRadius: 10,
         backgroundColor: "#F2F4F6",
@@ -64,6 +65,32 @@ export function RecordTypeToggle({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * 기록 화면 제목이에요. 토글을 제목 줄 안에 두어서,
+ * 아래 안내 문구가 토글에 가리지 않고 주유/정비 화면의 헤더 높이도 같게 유지돼요.
+ */
+export function RecordFormTitle({
+  title,
+  toggle,
+}: {
+  title: string;
+  toggle?: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+      }}
+    >
+      <Top.TitleParagraph size={28}>{title}</Top.TitleParagraph>
+      {toggle}
     </div>
   );
 }

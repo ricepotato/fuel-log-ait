@@ -3,7 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { DatepickerButton } from "../components/DatepickerButton";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
-import { RecordTypeToggle } from "../components/RecordTypeToggle";
+import { CarRegisterHint } from "../components/CarRegisterHint";
+import {
+  RecordFormTitle,
+  RecordTypeToggle,
+} from "../components/RecordTypeToggle";
 import { useToast } from "../hooks/useToast";
 import { useFuelLogs } from "../context/FuelLogContext";
 import { carIdOfLog, useCars, useSelectedCarLogs } from "../context/CarContext";
@@ -272,41 +276,23 @@ export function FuelLogForm({ initialData }: Props) {
         upperGap={0}
         lowerGap={0}
         title={
-          <Top.TitleParagraph size={28}>
-            {initialData ? `${text.record} 수정` : `${text.record} 추가`}
-          </Top.TitleParagraph>
+          <RecordFormTitle
+            title={initialData ? `${text.record} 수정` : `${text.record} 추가`}
+            toggle={
+              // 새 기록을 추가할 때만 주유/정비 화면을 바꿀 수 있어요.
+              initialData ? undefined : (
+                <RecordTypeToggle
+                  value="fuel"
+                  fuelLabel={isElectric ? "충전" : "주유"}
+                />
+              )
+            }
+          />
         }
-        right={
-          // 새 기록을 추가할 때만 정비 기록 화면으로 바꿀 수 있어요.
-          initialData ? undefined : (
-            <RecordTypeToggle
-              value="fuel"
-              fuelLabel={isElectric ? "충전" : "주유"}
-            />
-          )
-        }
-        rightVerticalAlign="center"
         subtitleBottom={
           // 차를 등록하지 않으면 주유 기록으로 보여서, 전기차 오너에게 차 등록을 안내해요.
           !initialData && cars.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => navigate("/cars")}
-              style={{
-                padding: 0,
-                border: "none",
-                background: "none",
-                fontSize: 14,
-                color: "#8B95A1",
-                cursor: "pointer",
-                textAlign: "left",
-              }}
-            >
-              ⚡ 전기차 오너이신가요?{" "}
-              <span style={{ color: "#3182F6", fontWeight: 600 }}>
-                내 차 등록하기 ›
-              </span>
-            </button>
+            <CarRegisterHint message="⚡ 전기차 오너이신가요?" />
           ) : undefined
         }
       />
