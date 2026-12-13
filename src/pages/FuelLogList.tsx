@@ -30,9 +30,16 @@ function isInMonth(date: string, year: number, month: number) {
   return d.getFullYear() === year && d.getMonth() + 1 === month;
 }
 
-// 항목이 많으면 첫 항목과 개수만 보여줘요. 예: "엔진오일 외 2건"
+// 정비 항목이 길면 첫 항목과 개수만 보여줘요. 예: "타이어 위치 교환 외 1건"
+const ITEMS_SUMMARY_MAX_CHARS = 10;
+// 오른쪽 항목 칸이 넓어져 왼쪽 장소·주행거리가 두 줄로 밀리지 않게 최대 너비를 둬요.
+const ITEMS_SUMMARY_MAX_WIDTH = 150;
+
 function summarizeItems(items: string[]): string {
-  if (items.length <= 2) return items.join(", ");
+  const joined = items.join(", ");
+  if (items.length === 1 || joined.length <= ITEMS_SUMMARY_MAX_CHARS) {
+    return joined;
+  }
   return `${items[0]} 외 ${items.length - 1}건`;
 }
 
@@ -239,7 +246,22 @@ function MaintenanceLogRow({
       right={
         <ListRow.Texts
           type="Right2RowTypeA"
-          top={summarizeItems(log.items)}
+          top={
+            // 첫 항목 자체가 길면 말줄임으로 잘라요.
+            <span
+              title={log.items.join(", ")}
+              style={{
+                display: "inline-block",
+                maxWidth: ITEMS_SUMMARY_MAX_WIDTH,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                verticalAlign: "bottom",
+              }}
+            >
+              {summarizeItems(log.items)}
+            </span>
+          }
           bottom="정비"
         />
       }
@@ -354,8 +376,8 @@ function MonthlySummary({
       : null,
     maintenanceCount > 0 ? `정비 ${maintenanceCount}회` : null,
   ].filter(Boolean);
-  // 주유와 정비가 모두 있을 때만 금액을 나눠서 보여줘요.
-  const showBreakdown = fuelCount > 0 && maintenanceCount > 0;
+  // 주유 금액과 정비 금액이 모두 있을 때만 나눠서 보여줘요. 정비 금액이 없으면 "정비 0원" 대신 숨겨요.
+  const showBreakdown = fuelCount > 0 && maintenanceSpend > 0;
 
   return (
     <div
