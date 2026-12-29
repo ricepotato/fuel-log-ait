@@ -2,12 +2,18 @@ import { Button, Slider, TextField, Top } from "@toss/tds-mobile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { DatepickerButton } from "../components/DatepickerButton";
+import DateGapConfirmDialog from "../components/DateGapConfirmDialog";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
 import { useToast } from "../hooks/useToast";
 import { useFuelLogs } from "../context/FuelLogContext";
 import { carIdOfLog, useCars, useSelectedCarLogs } from "../context/CarContext";
 import type { FuelLog } from "../types/fuelLog";
 import type { ReceiptAnalyzeResult } from "../api/fuellog";
+import {
+  findLargeDateGap,
+  toLocalDateString,
+  type DateGap,
+} from "../utils/dateGap";
 
 interface Props {
   initialData?: FuelLog;
@@ -138,6 +144,9 @@ export function FuelLogForm({ initialData }: Props) {
   const totalPriceFieldRef = useRef<HTMLDivElement>(null);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // 닫히는 동안에도 문구가 유지되도록 열림 상태와 날짜 차이를 따로 관리해요.
+  const [showDateConfirm, setShowDateConfirm] = useState(false);
+  const [dateGap, setDateGap] = useState<DateGap | null>(null);
 
   const frequentTotalPrices = useMemo(() => {
     const freq = new Map<number, number>();
@@ -256,6 +265,26 @@ export function FuelLogForm({ initialData }: Props) {
     } else {
       navigate("/", { replace: true });
     }
+  };
+
+  const handleSaveClick = () => {
+    // 수정할 때 날짜를 바꾸지 않았다면 이미 저장한 날짜라 다시 묻지 않아요.
+    const gap =
+      date === initialData?.date
+        ? null
+        : findLargeDateGap(
+            date,
+            logs
+              .filter((log) => log.id !== initialData?.id)
+              .map((log) => log.date),
+            toLocalDateString(new Date()),
+          );
+    if (gap) {
+      setDateGap(gap);
+      setShowDateConfirm(true);
+      return;
+    }
+    handleSave();
   };
 
   return (
@@ -536,7 +565,7 @@ export function FuelLogForm({ initialData }: Props) {
           />
         </div>
         <ActionSection>
-          <SaveButton disabled={!isValid} onSave={handleSave} />
+          <SaveButton disabled={!isValid} onSave={handleSaveClick} />
           {initialData && (
             <DeleteButton onDelete={() => setShowDeleteConfirm(true)} />
           )}
@@ -544,6 +573,16 @@ export function FuelLogForm({ initialData }: Props) {
             open={showDeleteConfirm}
             setOpen={setShowDeleteConfirm}
             onConfirm={handleDelete}
+          />
+          <DateGapConfirmDialog
+            open={showDateConfirm}
+            date={date}
+            gap={dateGap}
+            onClose={() => setShowDateConfirm(false)}
+            onConfirm={() => {
+              setShowDateConfirm(false);
+              handleSave();
+            }}
           />
         </ActionSection>
       </div>
