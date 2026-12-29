@@ -2,8 +2,15 @@ import { Button, Top } from "@toss/tds-mobile";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BannerAdComponent } from "../components/AdBanner";
+import { RecordKindChips } from "../components/RecordKindChips";
+import { RecordFormTitle } from "../components/RecordTypeToggle";
 import { ADS_ENABLED } from "../config";
-import { useCars, useSelectedCarLogs } from "../context/CarContext";
+import {
+  useCars,
+  useSelectedCarLogs,
+  useSelectedCarMaintenanceLogs,
+} from "../context/CarContext";
+import type { RecordKindFilter } from "../context/FuelLogFilterContext";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -57,31 +64,65 @@ function MonthlyBarChart({
   );
 }
 
+/** 금액을 입력하지 않은 정비 기록은 0원으로 계산해요. */
+function sumPrice(logs: { totalPrice?: number }[]) {
+  return logs.reduce((sum, log) => sum + (log.totalPrice ?? 0), 0);
+}
+
 export function StatisticsPage() {
   const navigate = useNavigate();
   const logs = useSelectedCarLogs();
+  const maintenanceLogs = useSelectedCarMaintenanceLogs();
   const { selectedCar } = useCars();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  const yearLogs = logs.filter(
-    (log) => new Date(log.date).getFullYear() === selectedYear,
-  );
+  const [recordKind, setRecordKind] = useState<RecordKindFilter>("all");
 
-  const totalYearCost = yearLogs.reduce((sum, log) => sum + log.totalPrice, 0);
+  const isSelectedYear = (log: { date: string }) =>
+    new Date(log.date).getFullYear() === selectedYear;
+  const yearFuelLogs =
+    recordKind === "maintenance" ? [] : logs.filter(isSelectedYear);
+  const yearMaintenanceLogs =
+    recordKind === "fuel" ? [] : maintenanceLogs.filter(isSelectedYear);
+
+  const fuelCost = sumPrice(yearFuelLogs);
+  const maintenanceCost = sumPrice(yearMaintenanceLogs);
   // 전기차는 충전량(kWh), 그 외에는 주유량(L)을 합산해요.
   const isElectric = selectedCar?.fuelType === "electric";
   const action = isElectric ? "충전" : "주유";
-  const totalYearAmount = yearLogs.reduce(
+  const totalYearAmount = yearFuelLogs.reduce(
     (sum, log) => sum + ((isElectric ? log.kWh : log.liters) ?? 0),
     0,
   );
-  const refuelCount = yearLogs.length;
+  const recordCount = yearFuelLogs.length + yearMaintenanceLogs.length;
 
-  const monthlyData = MONTHS.map((m) =>
-    yearLogs
-      .filter((log) => new Date(log.date).getMonth() + 1 === m)
-      .reduce((sum, log) => sum + log.totalPrice, 0),
-  );
+  const { costLabel, countLabel, recordLabel } = {
+    all: { costLabel: "지출", countLabel: "기록", recordLabel: "기록" },
+    fuel: {
+      costLabel: `${action}비`,
+      countLabel: action,
+      recordLabel: `${action} 기록`,
+    },
+    maintenance: {
+      costLabel: "정비비",
+      countLabel: "정비",
+      recordLabel: "정비 기록",
+    },
+  }[recordKind];
+
+  const monthlyStats = MONTHS.map((m) => {
+    const isInMonth = (log: { date: string }) =>
+      new Date(log.date).getMonth() + 1 === m;
+    const fuel = yearFuelLogs.filter(isInMonth);
+    const maintenance = yearMaintenanceLogs.filter(isInMonth);
+    return {
+      month: m,
+      cost: sumPrice(fuel) + sumPrice(maintenance),
+      fuelCount: fuel.length,
+      maintenanceCount: maintenance.length,
+    };
+  });
+  const monthlyData = monthlyStats.map(({ cost }) => cost);
 
   const maxMonthlyValue = Math.max(...monthlyData, 1);
 
@@ -103,7 +144,19 @@ export function StatisticsPage() {
         <Top
           upperGap={0}
           lowerGap={0}
-          title={<Top.TitleParagraph size={28}>통계 보기</Top.TitleParagraph>}
+          title={
+            <RecordFormTitle
+              title="통계 보기"
+              toggle={
+                <RecordKindChips
+                  value={recordKind}
+                  onChange={setRecordKind}
+                  fuelLabel={action}
+                  compact
+                />
+              }
+            />
+          }
           subtitleBottom={
             selectedCar ? (
               <Top.SubtitleParagraph size={17}>
@@ -175,29 +228,36 @@ export function StatisticsPage() {
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ fontSize: 13, color: "#8B95A1" }}>
-                  연간 총 {action}비
+                  연간 총 {costLabel}
                 </div>
                 <div
                   style={{ fontSize: 24, fontWeight: 700, color: "#191F28" }}
                 >
-                  {totalYearCost.toLocaleString()}원
+                  {(fuelCost + maintenanceCost).toLocaleString()}원
                 </div>
+                {fuelCost > 0 && maintenanceCost > 0 && (
+                  <div style={{ fontSize: 13, color: "#4E5968" }}>
+                    {action} {fuelCost.toLocaleString()}원 · 정비{" "}
+                    {maintenanceCost.toLocaleString()}원
+                  </div>
+                )}
               </div>
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
                   gap: 4,
+                  flexShrink: 0,
                   textAlign: "right",
                 }}
               >
                 <div style={{ fontSize: 13, color: "#8B95A1" }}>
-                  {action} 횟수
+                  {countLabel} 횟수
                 </div>
                 <div
                   style={{ fontSize: 24, fontWeight: 700, color: "#191F28" }}
                 >
-                  {refuelCount}회
+                  {recordCount}회
                 </div>
               </div>
             </div>
@@ -234,10 +294,10 @@ export function StatisticsPage() {
               color: "#191F28",
             }}
           >
-            월별 {action}비
+            월별 {costLabel}
           </div>
 
-          {refuelCount === 0 ? (
+          {recordCount === 0 ? (
             <div
               style={{
                 textAlign: "center",
@@ -246,7 +306,7 @@ export function StatisticsPage() {
                 fontSize: 15,
               }}
             >
-              이 해의 {action} 기록이 없어요
+              이 해의 {recordLabel}이 없어요
             </div>
           ) : (
             <>
@@ -287,7 +347,7 @@ export function StatisticsPage() {
         </div>
 
         {/* Monthly breakdown list */}
-        {refuelCount > 0 && (
+        {recordCount > 0 && (
           <div
             style={{
               padding: "0 20px",
@@ -306,14 +366,16 @@ export function StatisticsPage() {
               월별 상세
             </div>
             <div>
-              {MONTHS.filter((m) => monthlyData[m - 1] > 0).map((m) => {
-                const cost = monthlyData[m - 1];
-                const count = yearLogs.filter(
-                  (log) => new Date(log.date).getMonth() + 1 === m,
-                ).length;
+              {monthlyStats.map((stat) => {
+                const { month, cost, fuelCount, maintenanceCount } = stat;
+                if (fuelCount + maintenanceCount === 0) return null;
+                const countParts = [
+                  fuelCount > 0 ? `${action} ${fuelCount}회` : null,
+                  maintenanceCount > 0 ? `정비 ${maintenanceCount}회` : null,
+                ].filter(Boolean);
                 return (
                   <div
-                    key={m}
+                    key={month}
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
@@ -323,7 +385,7 @@ export function StatisticsPage() {
                     }}
                   >
                     <span style={{ fontSize: 15, color: "#4E5968" }}>
-                      {m}월
+                      {month}월
                     </span>
                     <div style={{ textAlign: "right" }}>
                       <div
@@ -336,7 +398,7 @@ export function StatisticsPage() {
                         {cost.toLocaleString()}원
                       </div>
                       <div style={{ fontSize: 12, color: "#8B95A1" }}>
-                        {count}회 {action}
+                        {countParts.join(" · ")}
                       </div>
                     </div>
                   </div>

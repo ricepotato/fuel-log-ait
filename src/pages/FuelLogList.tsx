@@ -2,6 +2,7 @@ import { ListRow, Tab } from "@toss/tds-mobile";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CarSwitchBottomSheet from "../components/CarSwitchBottomSheet";
+import { RecordKindChips } from "../components/RecordKindChips";
 import ReceiptScanBottomSheet from "../components/ReceiptScanBottomSheet";
 import {
   useCars,
@@ -106,11 +107,13 @@ export function FuelLogList() {
       </Tab>
 
       {/* 기록 종류 필터 */}
-      <RecordKindChips
-        value={recordKind}
-        onChange={setRecordKind}
-        fuelLabel={isElectric ? "충전" : "주유"}
-      />
+      <div style={{ padding: "12px 24px" }}>
+        <RecordKindChips
+          value={recordKind}
+          onChange={setRecordKind}
+          fuelLabel={isElectric ? "충전" : "주유"}
+        />
+      </div>
 
       {/* Monthly summary */}
       <MonthlySummary
@@ -266,56 +269,6 @@ function MaintenanceLogRow({
         />
       }
     />
-  );
-}
-
-const RECORD_KIND_OPTIONS: RecordKindFilter[] = ["all", "fuel", "maintenance"];
-
-function RecordKindChips({
-  value,
-  onChange,
-  fuelLabel,
-}: {
-  value: RecordKindFilter;
-  onChange: (kind: RecordKindFilter) => void;
-  fuelLabel: string;
-}) {
-  const labels: Record<RecordKindFilter, string> = {
-    all: "전체",
-    fuel: fuelLabel,
-    maintenance: "정비",
-  };
-  return (
-    <div
-      role="tablist"
-      aria-label="기록 종류"
-      style={{ display: "flex", gap: 8, padding: "12px 24px" }}
-    >
-      {RECORD_KIND_OPTIONS.map((kind) => {
-        const selected = value === kind;
-        return (
-          <button
-            key={kind}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onChange(kind)}
-            style={{
-              padding: "6px 14px",
-              borderRadius: 16,
-              border: `1.5px solid ${selected ? "#3182F6" : "#E5E8EB"}`,
-              backgroundColor: selected ? "#EBF3FF" : "white",
-              color: selected ? "#3182F6" : "#4E5968",
-              fontSize: 13,
-              fontWeight: selected ? 700 : 500,
-              cursor: "pointer",
-            }}
-          >
-            {labels[kind]}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
