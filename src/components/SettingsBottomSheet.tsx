@@ -3,8 +3,10 @@ import { BottomSheet, ConfirmDialog, ListRow } from "@toss/tds-mobile";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFuelLogs } from "../context/FuelLogContext";
+import { useMaintenanceLogs } from "../context/MaintenanceLogContext";
 import { useToast } from "../hooks/useToast";
 import { SAMPLE_FUEL_LOGS } from "../sandbox/sampleFuelLogs";
+import { SAMPLE_MAINTENANCE_LOGS } from "../sandbox/sampleMaintenanceLogs";
 import { useCars } from "../context/CarContext";
 
 export default function SettingsBottomSheet({
@@ -16,12 +18,16 @@ export default function SettingsBottomSheet({
 }) {
   const { show } = useToast();
   const { clearLogs, addLogs } = useFuelLogs();
+  const { addLogs: addMaintenanceLogs, clearLogs: clearMaintenanceLogs } =
+    useMaintenanceLogs();
   const { selectedCar } = useCars();
   const [openDataDeleteDialog, setOpenDataDeleteDialog] = useState(false);
   const navigate = useNavigate();
 
   async function confirmDeleteAllData() {
+    // 주유 기록과 정비 기록을 모두 지워요. 차 정보는 남겨요.
     await clearLogs();
+    await clearMaintenanceLogs();
     setOpenDataDeleteDialog(false);
     setOpen(false);
     show({ text: "로컬 데이터를 모두 삭제했어요", duration: 2000 });
@@ -38,7 +44,23 @@ export default function SettingsBottomSheet({
     );
     setOpen(false);
     show({
-      text: `샘플 데이터 ${SAMPLE_FUEL_LOGS.length}개를 입력했어요`,
+      text: `샘플 주유 데이터 ${SAMPLE_FUEL_LOGS.length}개를 입력했어요`,
+      duration: 2000,
+    });
+  }
+
+  async function insertSampleMaintenanceData() {
+    const baseId = Date.now();
+    await addMaintenanceLogs(
+      SAMPLE_MAINTENANCE_LOGS.map((log, index) => ({
+        ...log,
+        id: (baseId + index).toString(),
+        carId: selectedCar?.id,
+      })),
+    );
+    setOpen(false);
+    show({
+      text: `샘플 정비 데이터 ${SAMPLE_MAINTENANCE_LOGS.length}개를 입력했어요`,
       duration: 2000,
     });
   }
@@ -87,10 +109,19 @@ export default function SettingsBottomSheet({
                 contents={
                   <ListRow.Texts
                     type="1RowTypeA"
-                    top="[SANDBOX] 임의의 데이터 입력"
+                    top="[SANDBOX] 임의의 주유 데이터 입력"
                   />
                 }
                 onClick={insertSampleData}
+              />
+              <ListRow
+                contents={
+                  <ListRow.Texts
+                    type="1RowTypeA"
+                    top="[SANDBOX] 임의의 정비 데이터 입력"
+                  />
+                }
+                onClick={insertSampleMaintenanceData}
               />
               <ListRow
                 contents={
@@ -100,7 +131,7 @@ export default function SettingsBottomSheet({
                   />
                 }
                 onClick={() => {
-                  navigate("/add", {
+                  navigate("/fuel/new", {
                     replace: true,
                     state: {
                       receipt: {
@@ -122,7 +153,7 @@ export default function SettingsBottomSheet({
                   />
                 }
                 onClick={() => {
-                  navigate("/add", {
+                  navigate("/fuel/new", {
                     replace: true,
                     state: {
                       receipt: {

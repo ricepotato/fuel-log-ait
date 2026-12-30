@@ -1,7 +1,7 @@
 import type { FuelLog } from "../types/fuelLog";
 
 /**
- * 설정의 "[SANDBOX] 임의의 데이터 입력" 에서 넣는 샘플 주유 기록이에요.
+ * 설정의 "[SANDBOX] 임의의 주유 데이터 입력" 에서 넣는 샘플 주유 기록이에요.
  * 자유롭게 수정·추가해도 돼요. id 는 입력할 때 자동으로 만들어요.
  */
 export const SAMPLE_FUEL_LOGS: Omit<FuelLog, "id">[] = [

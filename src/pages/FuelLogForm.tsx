@@ -3,6 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { DatepickerButton } from "../components/DatepickerButton";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
+import { CarRegisterHint } from "../components/CarRegisterHint";
+import {
+  RecordFormTitle,
+  RecordTypeToggle,
+} from "../components/RecordTypeToggle";
 import { useToast } from "../hooks/useToast";
 import { useFuelLogs } from "../context/FuelLogContext";
 import { carIdOfLog, useCars, useSelectedCarLogs } from "../context/CarContext";
@@ -252,7 +257,7 @@ export function FuelLogForm({ initialData }: Props) {
     // 새로 추가한 기록은 인사이트 화면에서 지난 기록과 비교해서 보여줘요.
     // 인사이트는 아직 리터당 금액만 비교해서 전기차 기록은 목록으로 보내요.
     if (log.pricePerLiter !== undefined) {
-      navigate(`/insight/${log.id}`, { replace: true });
+      navigate(`/fuel/${log.id}/insight`, { replace: true });
     } else {
       navigate("/", { replace: true });
     }
@@ -271,31 +276,23 @@ export function FuelLogForm({ initialData }: Props) {
         upperGap={0}
         lowerGap={0}
         title={
-          <Top.TitleParagraph size={28}>
-            {initialData ? `${text.record} 수정` : `${text.record} 추가`}
-          </Top.TitleParagraph>
+          <RecordFormTitle
+            title={initialData ? `${text.record} 수정` : `${text.record} 추가`}
+            toggle={
+              // 새 기록을 추가할 때만 주유/정비 화면을 바꿀 수 있어요.
+              initialData ? undefined : (
+                <RecordTypeToggle
+                  value="fuel"
+                  fuelLabel={isElectric ? "충전" : "주유"}
+                />
+              )
+            }
+          />
         }
         subtitleBottom={
           // 차를 등록하지 않으면 주유 기록으로 보여서, 전기차 오너에게 차 등록을 안내해요.
           !initialData && cars.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => navigate("/cars")}
-              style={{
-                padding: 0,
-                border: "none",
-                background: "none",
-                fontSize: 14,
-                color: "#8B95A1",
-                cursor: "pointer",
-                textAlign: "left",
-              }}
-            >
-              ⚡ 전기차 오너이신가요?{" "}
-              <span style={{ color: "#3182F6", fontWeight: 600 }}>
-                내 차 등록하기 ›
-              </span>
-            </button>
+            <CarRegisterHint message="⚡ 전기차 오너이신가요?" />
           ) : undefined
         }
       />
@@ -324,6 +321,7 @@ export function FuelLogForm({ initialData }: Props) {
           {/* 총 금액 */}
           <div ref={totalPriceFieldRef} style={{ position: "relative" }}>
             <TextField.Clearable
+              inputMode="numeric"
               variant="line"
               label={text.totalPrice}
               labelOption="sustain"
@@ -389,6 +387,7 @@ export function FuelLogForm({ initialData }: Props) {
           {/* 충전량 (전기차만 직접 입력) */}
           {isElectric && (
             <TextField.Clearable
+              inputMode="decimal"
               variant="line"
               label={text.amount}
               labelOption="sustain"
@@ -408,6 +407,7 @@ export function FuelLogForm({ initialData }: Props) {
 
           {/* 리터당 금액 / kWh당 충전 단가 */}
           <TextField.Clearable
+            inputMode={isElectric ? "decimal" : "numeric"}
             variant="line"
             label={text.unitPrice}
             labelOption="sustain"
@@ -442,6 +442,7 @@ export function FuelLogForm({ initialData }: Props) {
 
           {/* 누적 주행거리 */}
           <TextField
+            inputMode="numeric"
             variant="line"
             label="누적 주행거리"
             labelOption="sustain"
@@ -544,6 +545,7 @@ export function FuelLogForm({ initialData }: Props) {
             open={showDeleteConfirm}
             setOpen={setShowDeleteConfirm}
             onConfirm={handleDelete}
+            recordName={text.record}
           />
         </ActionSection>
       </div>
