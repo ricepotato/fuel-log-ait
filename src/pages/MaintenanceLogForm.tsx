@@ -19,6 +19,7 @@ import {
   MAINTENANCE_ITEM_PRESETS,
   type MaintenanceLog,
 } from "../types/maintenanceLog";
+import { toLocalDateString } from "../utils/dateGap";
 
 function toNumberString(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
@@ -51,7 +52,7 @@ export function MaintenanceLogForm({ initialData }: Props) {
   const carMaintenanceLogs = useSelectedCarMaintenanceLogs();
   const { cars, selectedCar } = useCars();
   const isElectric = selectedCar?.fuelType === "electric";
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDateString(new Date());
 
   const [date, setDate] = useState(initialData?.date ?? today);
   const [items, setItems] = useState<string[]>(initialData?.items ?? []);

@@ -10,9 +10,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { carIdOfLog, useCars } from "../context/CarContext";
 import { useFuelLogs } from "../context/FuelLogContext";
+import { useMaintenanceLogs } from "../context/MaintenanceLogContext";
 import { useToast } from "../hooks/useToast";
 import { FUEL_TYPE_LABELS, type Car, type FuelType } from "../types/car";
-import type { FuelLog } from "../types/fuelLog";
+import { deleteCarDescription } from "../utils/deleteCarDescription";
 
 const FUEL_TYPES: FuelType[] = ["gasoline", "diesel", "electric", "lpg"];
 
@@ -20,7 +21,8 @@ export function CarFormPage({ initialData }: { initialData?: Car }) {
   const navigate = useNavigate();
   const { show } = useToast();
   const { cars, addCar, updateCar, deleteCar } = useCars();
-  const { logs } = useFuelLogs();
+  const { logs: fuelLogs } = useFuelLogs();
+  const { logs: maintenanceLogs } = useMaintenanceLogs();
 
   const [name, setName] = useState(initialData?.name ?? "");
   const [fuelType, setFuelType] = useState<FuelType>(
@@ -30,6 +32,10 @@ export function CarFormPage({ initialData }: { initialData?: Car }) {
   const [memo, setMemo] = useState(initialData?.memo ?? "");
   const [saving, setSaving] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const countOfCar = (logs: { carId?: string }[]) =>
+    logs.filter((log) => carIdOfLog(log, cars[0]?.id) === initialData?.id)
+      .length;
 
   const isValid = name.trim().length > 0;
 
@@ -168,24 +174,17 @@ export function CarFormPage({ initialData }: { initialData?: Car }) {
       {initialData ? (
         <DeleteCarConfirmDialog
           open={showDeleteConfirm}
-          description={deleteDescription(initialData, cars, logs)}
+          description={deleteCarDescription(
+            initialData,
+            countOfCar(fuelLogs),
+            countOfCar(maintenanceLogs),
+          )}
           onCancel={() => setShowDeleteConfirm(false)}
           onConfirm={handleDelete}
         />
       ) : null}
     </main>
   );
-}
-
-/** 차를 지우면 기록도 함께 지워진다는 걸 알려주는 문구를 만들어요. */
-function deleteDescription(car: Car, cars: Car[], logs: FuelLog[]): string {
-  const count = logs.filter(
-    (log) => carIdOfLog(log, cars[0]?.id) === car.id,
-  ).length;
-  if (count === 0) return `${car.name}을(를) 삭제할까요?`;
-
-  const record = car.fuelType === "electric" ? "충전 기록" : "주유 기록";
-  return `${car.name}의 ${record} ${count}개도 모두 삭제되고 되돌릴 수 없어요. 기록을 남기고 싶다면 먼저 데이터 내보내기로 저장해 주세요.`;
 }
 
 function DeleteCarConfirmDialog({
