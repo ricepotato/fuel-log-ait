@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BottomSheet } from "@toss/tds-mobile";
+import { toLocalDateString } from "../utils/dateGap";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const MONTHS_KO = [
@@ -51,7 +52,7 @@ export function DatepickerButton({ value, onChange }: DatepickerButtonProps) {
     }
   }, [isOpen, value]);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = toLocalDateString(new Date());
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {

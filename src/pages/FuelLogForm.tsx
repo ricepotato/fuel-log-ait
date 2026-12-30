@@ -102,7 +102,7 @@ export function FuelLogForm({ initialData }: Props) {
   const text = isElectric ? FORM_TEXT.electric : FORM_TEXT.fuel;
   const { state } = useLocation();
   const receipt: ReceiptAnalyzeResult | undefined = state?.receipt;
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDateString(new Date());
   // 전기차 영수증에 총 금액과 충전량이 있으면 kWh당 충전 단가는 두 값으로 계산해요.
   const receiptPricePerkWh =
     isElectric && !initialData && receipt?.totalPrice && receipt?.kWh

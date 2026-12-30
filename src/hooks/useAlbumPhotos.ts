@@ -47,7 +47,5 @@ export function useAlbumPhotos({ base64 = false }: UseAlbumPhotosProps) {
     }
   }, [base64]);
 
-  const deletePhoto = useCallback((id: string) => {}, []);
-
-  return { albumPhotos, loadPhotos, deletePhoto };
+  return { albumPhotos, loadPhotos };
 }
